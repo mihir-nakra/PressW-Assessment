@@ -86,6 +86,7 @@ START -> classify_query
 - Better message styling (markdown rendering for recipes)
 - Show cookware warnings when relevant (from SSE events)
 - Optional debug panel
+- Display the user's currently available cookware and get it by calling the backend
 
 ---
 

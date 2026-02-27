@@ -18,5 +18,10 @@
     "version": "1.0.0",
     "file": "v1/refusal.md",
     "notes": "Static refusal message. Not sent through the LLM — returned directly as an AIMessage. Friendly tone with a redirect to keep the user engaged."
+  },
+  "tool_decision": {
+    "version": "1.0.0",
+    "file": "v1/tool_decision.md",
+    "notes": "Binary classifier for tool routing. Decides whether a cooking query needs web search or can be answered directly. Single-word output for simple parsing."
   }
 }

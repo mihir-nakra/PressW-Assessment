@@ -9,4 +9,5 @@ class ChatMessage(BaseModel):
 class ChatRequest(BaseModel):
     message: str
     conversation_history: list[ChatMessage] = []
+    search_enabled: bool = False
     debug: bool = False

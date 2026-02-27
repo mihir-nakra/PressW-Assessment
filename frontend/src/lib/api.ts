@@ -5,9 +5,13 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 export async function streamChat(
   message: string,
   conversationHistory: ChatMessage[],
-  onToken: (token: string) => void,
-  onDone: () => void,
-  onError: (error: string) => void
+  options: {
+    searchEnabled?: boolean;
+    onToken: (token: string) => void;
+    onToolCall?: (data: { tool: string; query: string; result_count: number }) => void;
+    onDone: () => void;
+    onError: (error: string) => void;
+  }
 ) {
   const response = await fetch(`${API_URL}/api/chat`, {
     method: "POST",
@@ -15,17 +19,18 @@ export async function streamChat(
     body: JSON.stringify({
       message,
       conversation_history: conversationHistory,
+      search_enabled: options.searchEnabled ?? false,
     }),
   });
 
   if (!response.ok) {
-    onError(`HTTP error: ${response.status}`);
+    options.onError(`HTTP error: ${response.status}`);
     return;
   }
 
   const reader = response.body?.getReader();
   if (!reader) {
-    onError("No response body");
+    options.onError("No response body");
     return;
   }
 
@@ -42,19 +47,18 @@ export async function streamChat(
 
     for (const line of lines) {
       if (line.startsWith("event: ")) {
-        const eventType = line.slice(7).trim();
-        // next line should be data
         continue;
       }
       if (line.startsWith("data: ")) {
         const dataStr = line.slice(6);
         try {
           const data = JSON.parse(dataStr);
-          // Determine event type from the data shape
           if ("token" in data) {
-            onToken(data.token);
+            options.onToken(data.token);
+          } else if ("tool" in data && options.onToolCall) {
+            options.onToolCall(data);
           } else if ("error" in data) {
-            onError(data.error);
+            options.onError(data.error);
           }
         } catch {
           // ignore parse errors for non-JSON lines
@@ -63,5 +67,5 @@ export async function streamChat(
     }
   }
 
-  onDone();
+  options.onDone();
 }

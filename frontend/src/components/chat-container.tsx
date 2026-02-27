@@ -10,6 +10,7 @@ import { ChatInput } from "@/components/chat-input";
 export function ChatContainer() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isStreaming, setIsStreaming] = useState(false);
+  const [searchEnabled, setSearchEnabled] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   const scrollToBottom = () => {
@@ -25,10 +26,9 @@ export function ChatContainer() {
     // Add empty assistant message that we'll stream into
     setMessages((prev) => [...prev, { role: "assistant", content: "" }]);
 
-    await streamChat(
-      message,
-      history,
-      (token) => {
+    await streamChat(message, history, {
+      searchEnabled,
+      onToken: (token) => {
         setMessages((prev) => {
           const updated = [...prev];
           const last = updated[updated.length - 1];
@@ -40,11 +40,23 @@ export function ChatContainer() {
         });
         scrollToBottom();
       },
-      () => {
+      onToolCall: (data) => {
+        setMessages((prev) => {
+          const updated = [...prev];
+          const last = updated[updated.length - 1];
+          updated[updated.length - 1] = {
+            ...last,
+            content: last.content + `\n\n*Searching the web for: "${data.query}"...*\n\n`,
+          };
+          return updated;
+        });
+        scrollToBottom();
+      },
+      onDone: () => {
         setIsStreaming(false);
         scrollToBottom();
       },
-      (error) => {
+      onError: (error) => {
         setMessages((prev) => {
           const updated = [...prev];
           updated[updated.length - 1] = {
@@ -54,8 +66,8 @@ export function ChatContainer() {
           return updated;
         });
         setIsStreaming(false);
-      }
-    );
+      },
+    });
   };
 
   return (
@@ -80,7 +92,12 @@ export function ChatContainer() {
 
       <div className="border-t p-4">
         <div className="mx-auto max-w-2xl">
-          <ChatInput onSend={handleSend} disabled={isStreaming} />
+          <ChatInput
+            onSend={handleSend}
+            disabled={isStreaming}
+            searchEnabled={searchEnabled}
+            onToggleSearch={() => setSearchEnabled((prev) => !prev)}
+          />
         </div>
       </div>
     </div>

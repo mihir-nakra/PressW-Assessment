@@ -43,7 +43,11 @@ async def chat(request: ChatRequest):
         try:
             final_message = None
             async for event in graph.astream_events(
-                {"messages": messages}, version="v2"
+                {
+                    "messages": messages,
+                    "search_enabled": request.search_enabled,
+                },
+                version="v2",
             ):
                 kind = event["event"]
                 node = event.get("metadata", {}).get("langgraph_node", "")
@@ -60,6 +64,19 @@ async def chat(request: ChatRequest):
                         yield {
                             "event": "cookware",
                             "data": json.dumps(result),
+                        }
+                elif kind == "on_chain_end" and event.get("name") == "search_web":
+                    output = event["data"].get("output", {})
+                    search_results = output.get("search_results", [])
+                    search_query = output.get("search_query", "")
+                    if search_results:
+                        yield {
+                            "event": "tool_call",
+                            "data": json.dumps({
+                                "tool": "tavily_search",
+                                "query": search_query,
+                                "result_count": len(search_results),
+                            }),
                         }
                 elif kind == "on_chain_end" and event.get("name") == "refuse":
                     msgs = event["data"].get("output", {}).get("messages", [])
