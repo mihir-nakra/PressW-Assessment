@@ -1,0 +1,25 @@
+import { ChatMessage } from "@/lib/types";
+import { cn } from "@/lib/utils";
+
+interface MessageBubbleProps {
+  message: ChatMessage;
+}
+
+export function MessageBubble({ message }: MessageBubbleProps) {
+  const isUser = message.role === "user";
+
+  return (
+    <div className={cn("flex w-full", isUser ? "justify-end" : "justify-start")}>
+      <div
+        className={cn(
+          "max-w-[80%] rounded-lg px-4 py-2 text-sm whitespace-pre-wrap",
+          isUser
+            ? "bg-primary text-primary-foreground"
+            : "bg-muted text-muted-foreground"
+        )}
+      >
+        {message.content}
+      </div>
+    </div>
+  );
+}
