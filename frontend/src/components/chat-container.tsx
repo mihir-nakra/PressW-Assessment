@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ChatMessage, CookwareResult, SearchReference } from "@/lib/types";
+import { ChatMessage, CookwareResult, DebugEntry, SearchReference } from "@/lib/types";
 import { fetchCookware, streamChat } from "@/lib/api";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { MessageBubble } from "@/components/message-bubble";
@@ -27,10 +27,12 @@ export function ChatContainer() {
   const [isStreaming, setIsStreaming] = useState(false);
   const [hasContent, setHasContent] = useState(false);
   const [searchEnabled, setSearchEnabled] = useState(false);
+  const [debugEnabled, setDebugEnabled] = useState(false);
   const [cookware, setCookware] = useState<string[]>([]);
   const [showCookware, setShowCookware] = useState(false);
   const cookwareResultRef = useRef<CookwareResult | undefined>(undefined);
   const referencesRef = useRef<SearchReference[] | undefined>(undefined);
+  const debugLogRef = useRef<DebugEntry[]>([]);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -51,11 +53,13 @@ export function ChatContainer() {
     setHasContent(false);
     cookwareResultRef.current = undefined;
     referencesRef.current = undefined;
+    debugLogRef.current = [];
 
     setMessages((prev) => [...prev, { role: "assistant", content: "" }]);
 
     await streamChat(message, history, {
       searchEnabled,
+      debug: debugEnabled,
       onToken: (token) => {
         setHasContent(true);
         setMessages((prev) => {
@@ -66,6 +70,7 @@ export function ChatContainer() {
             content: last.content + token,
             cookwareResult: cookwareResultRef.current,
             references: referencesRef.current,
+            debugLog: debugLogRef.current.length > 0 ? [...debugLogRef.current] : undefined,
           };
           return updated;
         });
@@ -104,6 +109,18 @@ export function ChatContainer() {
           updated[updated.length - 1] = {
             ...last,
             references: refs,
+          };
+          return updated;
+        });
+      },
+      onDebug: (entry) => {
+        debugLogRef.current = [...debugLogRef.current, entry];
+        setMessages((prev) => {
+          const updated = [...prev];
+          const last = updated[updated.length - 1];
+          updated[updated.length - 1] = {
+            ...last,
+            debugLog: [...debugLogRef.current],
           };
           return updated;
         });
@@ -198,6 +215,8 @@ export function ChatContainer() {
             disabled={isStreaming}
             searchEnabled={searchEnabled}
             onToggleSearch={() => setSearchEnabled((prev) => !prev)}
+            debugEnabled={debugEnabled}
+            onToggleDebug={() => setDebugEnabled((prev) => !prev)}
           />
         </div>
       </div>

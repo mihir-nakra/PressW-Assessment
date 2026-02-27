@@ -3,16 +3,18 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Search, Send } from "lucide-react";
+import { Bug, Search, Send } from "lucide-react";
 
 interface ChatInputProps {
   onSend: (message: string) => void;
   disabled?: boolean;
   searchEnabled: boolean;
   onToggleSearch: () => void;
+  debugEnabled: boolean;
+  onToggleDebug: () => void;
 }
 
-export function ChatInput({ onSend, disabled, searchEnabled, onToggleSearch }: ChatInputProps) {
+export function ChatInput({ onSend, disabled, searchEnabled, onToggleSearch, debugEnabled, onToggleDebug }: ChatInputProps) {
   const [input, setInput] = useState("");
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -50,6 +52,19 @@ export function ChatInput({ onSend, disabled, searchEnabled, onToggleSearch }: C
         >
           <Search className="h-3.5 w-3.5" />
           Web Search {searchEnabled ? "ON" : "OFF"}
+        </button>
+        <button
+          type="button"
+          onClick={onToggleDebug}
+          disabled={disabled}
+          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+            debugEnabled
+              ? "border-purple-300 bg-purple-50 text-purple-700 dark:border-purple-700 dark:bg-purple-950 dark:text-purple-300"
+              : "border-muted text-muted-foreground hover:bg-muted/50"
+          } ${disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}
+        >
+          <Bug className="h-3.5 w-3.5" />
+          Debug {debugEnabled ? "ON" : "OFF"}
         </button>
       </div>
     </form>

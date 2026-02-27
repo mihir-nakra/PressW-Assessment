@@ -1,4 +1,4 @@
-import { ChatMessage, CookwareResult, SearchReference } from "./types";
+import { ChatMessage, CookwareResult, DebugEntry, SearchReference } from "./types";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -14,10 +14,12 @@ export async function streamChat(
   conversationHistory: ChatMessage[],
   options: {
     searchEnabled?: boolean;
+    debug?: boolean;
     onToken: (token: string) => void;
     onToolCall?: (data: { tool: string; query: string; result_count: number }) => void;
     onCookware?: (data: CookwareResult) => void;
     onReferences?: (refs: SearchReference[]) => void;
+    onDebug?: (entry: DebugEntry) => void;
     onDone: () => void;
     onError: (error: string) => void;
   }
@@ -32,6 +34,7 @@ export async function streamChat(
         content: m.content,
       })),
       search_enabled: options.searchEnabled ?? false,
+      debug: options.debug ?? false,
     }),
   });
 
@@ -73,6 +76,8 @@ export async function streamChat(
             options.onToolCall(data);
           } else if ("references" in data && options.onReferences) {
             options.onReferences(data.references);
+          } else if ("node" in data && "step" in data && options.onDebug) {
+            options.onDebug(data as DebugEntry);
           } else if ("error" in data) {
             options.onError(data.error);
           }
