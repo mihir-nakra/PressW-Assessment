@@ -4,9 +4,15 @@ export interface CookwareResult {
   missing: string[];
 }
 
+export interface SearchReference {
+  url: string;
+  title: string;
+}
+
 export interface ChatMessage {
   role: "user" | "assistant";
   content: string;
   cookwareResult?: CookwareResult;
+  references?: SearchReference[];
   isError?: boolean;
 }

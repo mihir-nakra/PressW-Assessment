@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ChatMessage, CookwareResult } from "@/lib/types";
+import { ChatMessage, CookwareResult, SearchReference } from "@/lib/types";
 import { fetchCookware, streamChat } from "@/lib/api";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { MessageBubble } from "@/components/message-bubble";
@@ -30,6 +30,7 @@ export function ChatContainer() {
   const [cookware, setCookware] = useState<string[]>([]);
   const [showCookware, setShowCookware] = useState(false);
   const cookwareResultRef = useRef<CookwareResult | undefined>(undefined);
+  const referencesRef = useRef<SearchReference[] | undefined>(undefined);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -49,6 +50,7 @@ export function ChatContainer() {
     setIsStreaming(true);
     setHasContent(false);
     cookwareResultRef.current = undefined;
+    referencesRef.current = undefined;
 
     setMessages((prev) => [...prev, { role: "assistant", content: "" }]);
 
@@ -63,6 +65,7 @@ export function ChatContainer() {
             ...last,
             content: last.content + token,
             cookwareResult: cookwareResultRef.current,
+            references: referencesRef.current,
           };
           return updated;
         });
@@ -92,6 +95,18 @@ export function ChatContainer() {
           return updated;
         });
         scrollToBottom();
+      },
+      onReferences: (refs) => {
+        referencesRef.current = refs;
+        setMessages((prev) => {
+          const updated = [...prev];
+          const last = updated[updated.length - 1];
+          updated[updated.length - 1] = {
+            ...last,
+            references: refs,
+          };
+          return updated;
+        });
       },
       onDone: () => {
         setIsStreaming(false);

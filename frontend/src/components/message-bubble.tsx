@@ -1,8 +1,8 @@
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { ChatMessage, CookwareResult } from "@/lib/types";
+import { ChatMessage, CookwareResult, SearchReference } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { CheckCircle2, AlertTriangle, RefreshCw } from "lucide-react";
+import { CheckCircle2, AlertTriangle, RefreshCw, ExternalLink } from "lucide-react";
 
 interface MessageBubbleProps {
   message: ChatMessage;
@@ -56,6 +56,29 @@ function CookwareNeeds({ result }: { result: CookwareResult }) {
   );
 }
 
+function References({ refs }: { refs: SearchReference[] }) {
+  return (
+    <div className="mt-3 rounded-md border bg-background/50 p-3 text-xs">
+      <p className="mb-2 font-semibold text-foreground">References</p>
+      <ul className="space-y-1.5">
+        {refs.map((ref, i) => (
+          <li key={i}>
+            <a
+              href={ref.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1.5 text-blue-600 hover:underline dark:text-blue-400"
+            >
+              <ExternalLink className="h-3 w-3 shrink-0" />
+              <span className="line-clamp-1">{ref.title || ref.url}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export function MessageBubble({ message, cookwareResult }: MessageBubbleProps) {
   const isUser = message.role === "user";
   const isError = message.isError;
@@ -83,6 +106,9 @@ export function MessageBubble({ message, cookwareResult }: MessageBubbleProps) {
             </div>
           )}
           {!isUser && cookwareResult && <CookwareNeeds result={cookwareResult} />}
+          {!isUser && message.references && message.references.length > 0 && (
+            <References refs={message.references} />
+          )}
         </div>
       </div>
     </div>

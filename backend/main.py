@@ -84,6 +84,17 @@ async def chat(request: ChatRequest):
                                 "result_count": len(search_results),
                             }),
                         }
+                        references = []
+                        for r in search_results:
+                            url = r.get("url", "")
+                            title = r.get("title", url)
+                            if url:
+                                references.append({"url": url, "title": title})
+                        if references:
+                            yield {
+                                "event": "references",
+                                "data": json.dumps({"references": references}),
+                            }
                 elif kind == "on_chain_end" and event.get("name") == "refuse":
                     msgs = event["data"].get("output", {}).get("messages", [])
                     if msgs:

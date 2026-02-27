@@ -45,9 +45,13 @@ def build_graph():
             SystemMessage(content=get_prompt("tool_decision")),
             last_message,
         ])
-        needs_search = "search" in response.content.lower()
-        search_query = last_message.content if needs_search else ""
-        return {"needs_search": needs_search, "search_query": search_query}
+        content = response.content.strip()
+        if content.lower().startswith("search:"):
+            search_query = content.split(":", 1)[1].strip()
+            return {"needs_search": True, "search_query": search_query}
+        elif "search" in content.lower():
+            return {"needs_search": True, "search_query": last_message.content}
+        return {"needs_search": False, "search_query": ""}
 
     def route_tools(state: AgentState) -> Literal["search_web", "check_cookware"]:
         return "search_web" if state.get("needs_search", False) else "check_cookware"
@@ -55,7 +59,7 @@ def build_graph():
     async def search_web_node(state: AgentState):
         query = state.get("search_query", state["messages"][-1].content)
         results = await search_web(query)
-        return {"search_results": results}
+        return {"search_results": results, "search_query": query}
 
     async def check_cookware(state: AgentState):
         last_message = state["messages"][-1]
