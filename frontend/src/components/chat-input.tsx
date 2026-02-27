@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Search, Send } from "lucide-react";
 
 interface ChatInputProps {
   onSend: (message: string) => void;
@@ -32,8 +33,8 @@ export function ChatInput({ onSend, disabled, searchEnabled, onToggleSearch }: C
           disabled={disabled}
           className="flex-1"
         />
-        <Button type="submit" disabled={disabled || !input.trim()}>
-          Send
+        <Button type="submit" disabled={disabled || !input.trim()} size="icon">
+          <Send className="h-4 w-4" />
         </Button>
       </div>
       <div className="flex items-center gap-2">
@@ -47,20 +48,7 @@ export function ChatInput({ onSend, disabled, searchEnabled, onToggleSearch }: C
               : "border-muted text-muted-foreground hover:bg-muted/50"
           } ${disabled ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}
         >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <circle cx="11" cy="11" r="8" />
-            <path d="m21 21-4.3-4.3" />
-          </svg>
+          <Search className="h-3.5 w-3.5" />
           Web Search {searchEnabled ? "ON" : "OFF"}
         </button>
       </div>

@@ -1,6 +1,13 @@
-import { ChatMessage } from "./types";
+import { ChatMessage, CookwareResult } from "./types";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+
+export async function fetchCookware(): Promise<string[]> {
+  const response = await fetch(`${API_URL}/api/cookware`);
+  if (!response.ok) throw new Error(`HTTP error: ${response.status}`);
+  const data = await response.json();
+  return data.cookware;
+}
 
 export async function streamChat(
   message: string,
@@ -9,6 +16,7 @@ export async function streamChat(
     searchEnabled?: boolean;
     onToken: (token: string) => void;
     onToolCall?: (data: { tool: string; query: string; result_count: number }) => void;
+    onCookware?: (data: CookwareResult) => void;
     onDone: () => void;
     onError: (error: string) => void;
   }
@@ -18,7 +26,10 @@ export async function streamChat(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       message,
-      conversation_history: conversationHistory,
+      conversation_history: conversationHistory.map((m) => ({
+        role: m.role,
+        content: m.content,
+      })),
       search_enabled: options.searchEnabled ?? false,
     }),
   });
@@ -55,6 +66,8 @@ export async function streamChat(
           const data = JSON.parse(dataStr);
           if ("token" in data) {
             options.onToken(data.token);
+          } else if ("exact_match" in data && options.onCookware) {
+            options.onCookware(data);
           } else if ("tool" in data && options.onToolCall) {
             options.onToolCall(data);
           } else if ("error" in data) {

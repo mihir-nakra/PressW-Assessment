@@ -8,6 +8,7 @@ from sse_starlette.sse import EventSourceResponse
 
 from models.schemas import ChatRequest
 from graphs.cooking_graph import build_graph
+from tools.cookware import AVAILABLE_COOKWARE
 
 load_dotenv()
 
@@ -27,6 +28,11 @@ graph = build_graph()
 @app.get("/api/health")
 async def health():
     return {"status": "ok"}
+
+
+@app.get("/api/cookware")
+async def get_cookware():
+    return {"cookware": AVAILABLE_COOKWARE}
 
 
 @app.post("/api/chat")
