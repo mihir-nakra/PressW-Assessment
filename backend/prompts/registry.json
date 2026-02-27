@@ -1,0 +1,22 @@
+{
+  "system": {
+    "version": "1.0.0",
+    "file": "v1/system.md",
+    "notes": "Initial system prompt. Covers the core cooking assistant persona. Keeps responses practical and structured for recipe queries."
+  },
+  "classification": {
+    "version": "1.0.0",
+    "file": "v1/classification.md",
+    "notes": "Binary classifier. Single-word output keeps parsing simple. Broad scope (includes dietary, meal planning, equipment) to avoid false refusals. Edge cases: questions about food science or nutrition that aren't strictly cooking may classify either way."
+  },
+  "cookware_validation": {
+    "version": "1.0.0",
+    "file": "v1/cookware_validation.md",
+    "notes": "LLM-based cookware matching. Uses semantic understanding instead of string matching so 'chef's knife' matches 'Knife', etc. Three-tier output (exact/substitutable/missing) gives the response node enough context to warn users appropriately. JSON-only output constraint occasionally broken by model preamble — caller should handle parse failures gracefully."
+  },
+  "refusal": {
+    "version": "1.0.0",
+    "file": "v1/refusal.md",
+    "notes": "Static refusal message. Not sent through the LLM — returned directly as an AIMessage. Friendly tone with a redirect to keep the user engaged."
+  }
+}

@@ -64,6 +64,7 @@ Goal: User types message -> hits FastAPI -> simple LangGraph agent responds -> S
 - `backend/tools/tavily_search.py` -- Tavily tool wrapper
 - Add `decide_tools` node and `search_web` node
 - Conditional edge: needs search -> search -> cookware -> respond, else -> cookware -> respond
+- Have a frontend button to toggle being able to use search or not, and only use search if the user has allowed it from the frontend
 
 **Final graph flow:**
 ```

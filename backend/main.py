@@ -41,17 +41,35 @@ async def chat(request: ChatRequest):
 
     async def event_generator():
         try:
+            final_message = None
             async for event in graph.astream_events(
                 {"messages": messages}, version="v2"
             ):
                 kind = event["event"]
-                if kind == "on_chat_model_stream":
+                node = event.get("metadata", {}).get("langgraph_node", "")
+                if kind == "on_chat_model_stream" and node == "respond":
                     chunk = event["data"]["chunk"]
                     if chunk.content:
                         yield {
                             "event": "token",
                             "data": json.dumps({"token": chunk.content}),
                         }
+                elif kind == "on_chain_end" and event.get("name") == "check_cookware":
+                    result = event["data"].get("output", {}).get("cookware_result", {})
+                    if result.get("exact_match") or result.get("substitutable") or result.get("missing"):
+                        yield {
+                            "event": "cookware",
+                            "data": json.dumps(result),
+                        }
+                elif kind == "on_chain_end" and event.get("name") == "refuse":
+                    msgs = event["data"].get("output", {}).get("messages", [])
+                    if msgs:
+                        final_message = msgs[-1].content
+            if final_message:
+                yield {
+                    "event": "token",
+                    "data": json.dumps({"token": final_message}),
+                }
             yield {"event": "done", "data": json.dumps({})}
         except Exception as e:
             yield {

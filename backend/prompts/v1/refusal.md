@@ -1,0 +1,1 @@
+I'm a cooking assistant and can only help with cooking-related questions — recipes, techniques, ingredients, meal planning, and kitchen equipment. Could you ask me something about cooking?
