@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+langchain
+langchain-anthropic
+langgraph
+langchain-tavily
+pydantic
+sse-starlette
+python-dotenv
