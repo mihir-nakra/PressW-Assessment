@@ -1,10 +1,10 @@
 from typing import Annotated, Literal
-from typing_extensions import TypedDict
 
 from langchain_anthropic import ChatAnthropic
 from langchain_core.messages import AIMessage, SystemMessage
-from langgraph.graph import StateGraph, START, END
+from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
+from typing_extensions import TypedDict
 
 from prompts.prompts import get_prompt
 from tools.cookware import validate_cookware
@@ -26,10 +26,12 @@ def build_graph():
 
     async def classify_query(state: AgentState):
         last_message = state["messages"][-1]
-        response = await llm.ainvoke([
-            SystemMessage(content=get_prompt("classification")),
-            last_message,
-        ])
+        response = await llm.ainvoke(
+            [
+                SystemMessage(content=get_prompt("classification")),
+                last_message,
+            ]
+        )
         query_type = "cooking" if "cooking" in response.content.lower() else "other"
         return {"query_type": query_type}
 
@@ -41,10 +43,12 @@ def build_graph():
             return {"needs_search": False, "search_query": ""}
 
         last_message = state["messages"][-1]
-        response = await llm.ainvoke([
-            SystemMessage(content=get_prompt("tool_decision")),
-            last_message,
-        ])
+        response = await llm.ainvoke(
+            [
+                SystemMessage(content=get_prompt("tool_decision")),
+                last_message,
+            ]
+        )
         content = response.content.strip()
         if content.lower().startswith("search:"):
             search_query = content.split(":", 1)[1].strip()
@@ -74,14 +78,17 @@ def build_graph():
         missing = result.get("missing", [])
 
         if exact:
-            cookware_context += f"\n\nThe user has these required items: {', '.join(exact)}."
+            cookware_context += (
+                f"\n\nThe user has these required items: {', '.join(exact)}."
+            )
         if subs:
             sub_lines = [
                 f"- {s['required']} -> use {s['substitute']} ({s['note']})"
                 for s in subs
             ]
             cookware_context += (
-                "\n\nThe user can substitute these items:\n" + "\n".join(sub_lines)
+                "\n\nThe user can substitute these items:\n"
+                + "\n".join(sub_lines)
                 + "\nMention these substitutions in your response."
             )
         if missing:

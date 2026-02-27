@@ -18,7 +18,7 @@ def _read_prompt_file(relative_path: str) -> str:
 
 
 def get_prompt(name: str) -> str:
-    """Get the prompt text by name. Reads from the markdown file specified in the registry."""
+    """Get prompt text by name from the registry."""
     registry = _load_registry()
     entry = registry[name]
     return _read_prompt_file(entry["file"])

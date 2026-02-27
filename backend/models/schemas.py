@@ -17,6 +17,7 @@ class ChatRequest(BaseModel):
 
 # REST response models
 
+
 class HealthResponse(BaseModel):
     status: str
 
@@ -26,6 +27,7 @@ class CookwareListResponse(BaseModel):
 
 
 # SSE event payload models
+
 
 class TokenEvent(BaseModel):
     token: str
