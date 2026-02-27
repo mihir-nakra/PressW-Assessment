@@ -44,7 +44,7 @@ export function ChatInput({ onSend, disabled, searchEnabled, onToggleSearch, deb
           type="button"
           onClick={onToggleSearch}
           disabled={disabled}
-          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+          className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition-colors ${
             searchEnabled
               ? "border-blue-300 bg-blue-50 text-blue-700 dark:border-blue-700 dark:bg-blue-950 dark:text-blue-300"
               : "border-muted text-muted-foreground hover:bg-muted/50"
@@ -57,7 +57,7 @@ export function ChatInput({ onSend, disabled, searchEnabled, onToggleSearch, deb
           type="button"
           onClick={onToggleDebug}
           disabled={disabled}
-          className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+          className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition-colors ${
             debugEnabled
               ? "border-purple-300 bg-purple-50 text-purple-700 dark:border-purple-700 dark:bg-purple-950 dark:text-purple-300"
               : "border-muted text-muted-foreground hover:bg-muted/50"

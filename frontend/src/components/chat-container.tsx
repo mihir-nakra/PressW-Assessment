@@ -178,7 +178,7 @@ export function ChatContainer() {
       </header>
 
       <ScrollArea className="flex-1 p-4">
-        <div className="mx-auto flex max-w-2xl flex-col gap-3">
+        <div className="mx-auto flex max-w-4xl flex-col gap-3">
           {messages.length === 0 && (
             <div className="flex flex-col items-center gap-3 py-12 text-center text-muted-foreground">
               <ChefHat className="h-10 w-10 opacity-30" />
@@ -208,8 +208,8 @@ export function ChatContainer() {
         </div>
       </ScrollArea>
 
-      <div className="border-t p-4">
-        <div className="mx-auto max-w-2xl">
+      <div className="border-t p-4 pb-12">
+        <div className="mx-auto max-w-4xl">
           <ChatInput
             onSend={handleSend}
             disabled={isStreaming}

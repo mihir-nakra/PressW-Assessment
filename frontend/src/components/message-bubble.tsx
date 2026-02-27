@@ -37,7 +37,7 @@ function CookwareNeeds({ result }: { result: CookwareResult }) {
             <span className="font-medium">Substitutions:</span>
             {result.substitutable.map((s, i) => (
               <div key={i} className="ml-1 mt-0.5">
-                {s.item} — {s.note}
+                {s.required} → {s.substitute} — {s.note}
               </div>
             ))}
           </div>

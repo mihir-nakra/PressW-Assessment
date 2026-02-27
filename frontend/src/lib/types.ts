@@ -1,22 +1,8 @@
-export interface CookwareResult {
-  exact_match: string[];
-  substitutable: { item: string; note: string }[];
-  missing: string[];
-}
+import type { CookwareEvent, ReferenceItem, DebugEvent } from "./schemas";
 
-export interface SearchReference {
-  url: string;
-  title: string;
-}
-
-export interface DebugEntry {
-  node: string;
-  step: string;
-  timestamp: number;
-  decision?: string;
-  message?: string;
-  output?: Record<string, unknown>;
-}
+export type CookwareResult = CookwareEvent;
+export type SearchReference = ReferenceItem;
+export type DebugEntry = DebugEvent;
 
 export interface ChatMessage {
   role: "user" | "assistant";

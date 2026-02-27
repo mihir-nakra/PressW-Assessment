@@ -7,7 +7,19 @@ from fastapi.middleware.cors import CORSMiddleware
 from langchain_core.messages import HumanMessage, AIMessage
 from sse_starlette.sse import EventSourceResponse
 
-from models.schemas import ChatRequest
+from models.schemas import (
+    ChatRequest,
+    CookwareEvent,
+    CookwareListResponse,
+    CookwareSubstitution,
+    DebugEvent,
+    ErrorEvent,
+    HealthResponse,
+    ReferenceItem,
+    ReferencesEvent,
+    TokenEvent,
+    ToolCallEvent,
+)
 from graphs.cooking_graph import build_graph
 from tools.cookware import AVAILABLE_COOKWARE
 
@@ -26,25 +38,28 @@ app.add_middleware(
 graph = build_graph()
 
 
-@app.get("/api/health")
+@app.get("/api/health", response_model=HealthResponse)
 async def health():
-    return {"status": "ok"}
+    return HealthResponse(status="ok")
 
 
-@app.get("/api/cookware")
+@app.get("/api/cookware", response_model=CookwareListResponse)
 async def get_cookware():
-    return {"cookware": AVAILABLE_COOKWARE}
+    return CookwareListResponse(cookware=AVAILABLE_COOKWARE)
 
 
 def _debug_event(node: str, step: str, detail: dict) -> dict:
+    event = DebugEvent(
+        node=node,
+        step=step,
+        timestamp=time.time(),
+        decision=detail.get("decision"),
+        message=detail.get("message"),
+        output=detail.get("output"),
+    )
     return {
         "event": "debug",
-        "data": json.dumps({
-            "node": node,
-            "step": step,
-            "timestamp": time.time(),
-            **detail,
-        }),
+        "data": event.model_dump_json(),
     }
 
 
@@ -85,7 +100,7 @@ async def chat(request: ChatRequest):
                     if chunk.content:
                         yield {
                             "event": "token",
-                            "data": json.dumps({"token": chunk.content}),
+                            "data": TokenEvent(token=chunk.content).model_dump_json(),
                         }
 
                 elif kind == "on_chain_end" and event.get("name") == "classify_query":
@@ -115,9 +130,17 @@ async def chat(request: ChatRequest):
                             "output": result,
                         })
                     if result.get("exact_match") or result.get("substitutable") or result.get("missing"):
+                        cookware_event = CookwareEvent(
+                            exact_match=result.get("exact_match", []),
+                            substitutable=[
+                                CookwareSubstitution(**s)
+                                for s in result.get("substitutable", [])
+                            ],
+                            missing=result.get("missing", []),
+                        )
                         yield {
                             "event": "cookware",
-                            "data": json.dumps(result),
+                            "data": cookware_event.model_dump_json(),
                         }
 
                 elif kind == "on_chain_end" and event.get("name") == "search_web":
@@ -132,22 +155,21 @@ async def chat(request: ChatRequest):
                     if search_results:
                         yield {
                             "event": "tool_call",
-                            "data": json.dumps({
-                                "tool": "tavily_search",
-                                "query": search_query,
-                                "result_count": len(search_results),
-                            }),
+                            "data": ToolCallEvent(
+                                tool="tavily_search",
+                                query=search_query,
+                                result_count=len(search_results),
+                            ).model_dump_json(),
                         }
-                        references = []
-                        for r in search_results:
-                            url = r.get("url", "")
-                            title = r.get("title", url)
-                            if url:
-                                references.append({"url": url, "title": title})
-                        if references:
+                        ref_items = [
+                            ReferenceItem(url=r.get("url", ""), title=r.get("title", r.get("url", "")))
+                            for r in search_results
+                            if r.get("url")
+                        ]
+                        if ref_items:
                             yield {
                                 "event": "references",
-                                "data": json.dumps({"references": references}),
+                                "data": ReferencesEvent(references=ref_items).model_dump_json(),
                             }
 
                 elif kind == "on_chain_end" and event.get("name") == "refuse":
@@ -168,13 +190,13 @@ async def chat(request: ChatRequest):
             if final_message:
                 yield {
                     "event": "token",
-                    "data": json.dumps({"token": final_message}),
+                    "data": TokenEvent(token=final_message).model_dump_json(),
                 }
             yield {"event": "done", "data": json.dumps({})}
         except Exception as e:
             yield {
                 "event": "error",
-                "data": json.dumps({"error": str(e)}),
+                "data": ErrorEvent(error=str(e)).model_dump_json(),
             }
 
     return EventSourceResponse(event_generator())

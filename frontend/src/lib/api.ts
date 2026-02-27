@@ -1,4 +1,13 @@
 import { ChatMessage, CookwareResult, DebugEntry, SearchReference } from "./types";
+import {
+  CookwareEventSchema,
+  CookwareListResponseSchema,
+  DebugEventSchema,
+  ErrorEventSchema,
+  ReferencesEventSchema,
+  TokenEventSchema,
+  ToolCallEventSchema,
+} from "./schemas";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -6,7 +15,8 @@ export async function fetchCookware(): Promise<string[]> {
   const response = await fetch(`${API_URL}/api/cookware`);
   if (!response.ok) throw new Error(`HTTP error: ${response.status}`);
   const data = await response.json();
-  return data.cookware;
+  const parsed = CookwareListResponseSchema.parse(data);
+  return parsed.cookware;
 }
 
 export async function streamChat(
@@ -51,6 +61,7 @@ export async function streamChat(
 
   const decoder = new TextDecoder();
   let buffer = "";
+  let currentEventType = "";
 
   while (true) {
     const { done, value } = await reader.read();
@@ -62,28 +73,61 @@ export async function streamChat(
 
     for (const line of lines) {
       if (line.startsWith("event: ")) {
+        currentEventType = line.slice(7).trim();
         continue;
       }
       if (line.startsWith("data: ")) {
         const dataStr = line.slice(6);
         try {
-          const data = JSON.parse(dataStr);
-          if ("token" in data) {
-            options.onToken(data.token);
-          } else if ("exact_match" in data && options.onCookware) {
-            options.onCookware(data);
-          } else if ("tool" in data && options.onToolCall) {
-            options.onToolCall(data);
-          } else if ("references" in data && options.onReferences) {
-            options.onReferences(data.references);
-          } else if ("node" in data && "step" in data && options.onDebug) {
-            options.onDebug(data as DebugEntry);
-          } else if ("error" in data) {
-            options.onError(data.error);
+          const raw = JSON.parse(dataStr);
+          switch (currentEventType) {
+            case "token": {
+              const parsed = TokenEventSchema.parse(raw);
+              options.onToken(parsed.token);
+              break;
+            }
+            case "cookware": {
+              if (options.onCookware) {
+                const parsed = CookwareEventSchema.parse(raw);
+                options.onCookware(parsed);
+              }
+              break;
+            }
+            case "tool_call": {
+              if (options.onToolCall) {
+                const parsed = ToolCallEventSchema.parse(raw);
+                options.onToolCall(parsed);
+              }
+              break;
+            }
+            case "references": {
+              if (options.onReferences) {
+                const parsed = ReferencesEventSchema.parse(raw);
+                options.onReferences(parsed.references);
+              }
+              break;
+            }
+            case "debug": {
+              if (options.onDebug) {
+                const parsed = DebugEventSchema.parse(raw);
+                options.onDebug(parsed);
+              }
+              break;
+            }
+            case "error": {
+              const parsed = ErrorEventSchema.parse(raw);
+              options.onError(parsed.error);
+              break;
+            }
+            case "done": {
+              // done event — handled after the stream ends
+              break;
+            }
           }
         } catch {
           // ignore parse errors for non-JSON lines
         }
+        currentEventType = "";
       }
     }
   }
